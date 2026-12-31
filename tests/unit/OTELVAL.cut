@@ -1,0 +1,37 @@
+      *> SPDX-License-Identifier: MIT
+       TESTSUITE "OTELVAL: input policy and W3C parent extraction"
+       PROGRAM "../../src/lib/OTELVAL.cbl"
+       BEFORE-EACH
+           INITIALIZE VAL-REC
+       TESTCASE "TC-SDK-006 empty labels fail"
+           PERFORM CHECK-INPUT
+           EXPECT VAL-BAD TO BE TRUE
+       TESTCASE "TC-SDK-006 allowed alphabet"
+           MOVE "AZaz09_-./:" TO VAL-NAME
+           PERFORM CHECK-INPUT
+           EXPECT VAL-OK TO BE TRUE
+           EXPECT VAL-REMOTE TO BE "N"
+       TESTCASE "TC-SDK-007 accept sampled header"
+           MOVE "x" TO VAL-NAME
+           MOVE "00-0000000000000000000000000000000f-0000000000000001-03"
+             TO VAL-INBOUND
+           PERFORM CHECK-INPUT
+           EXPECT VAL-REMOTE TO BE "Y"
+           EXPECT VAL-SAMPLE TO BE "1"
+       TESTCASE "TC-SDK-007 accept unsampled header"
+           MOVE "a" TO VAL-NAME
+           MOVE "00-ffffffffffffffffffffffffffffffff-aaaaaaaaaaaaaaaa-02"
+             TO VAL-INBOUND
+           PERFORM CHECK-INPUT
+           EXPECT VAL-REMOTE TO BE "Y"
+           EXPECT VAL-SAMPLE TO BE "0"
+       TESTCASE "TC-SDK-008 reject upper hex"
+           MOVE "ARITH" TO VAL-NAME
+           MOVE "00-A000000000000000000000000000000f-0000000000000001-03"
+             TO VAL-INBOUND
+           PERFORM CHECK-INPUT
+           EXPECT VAL-REMOTE TO BE "N"
+       TESTCASE "TC-SDK-006 reject punctuation outside alphabet"
+           MOVE "a@" TO VAL-NAME
+           PERFORM CHECK-INPUT
+           EXPECT VAL-BAD TO BE TRUE
