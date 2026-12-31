@@ -1,7 +1,7 @@
 ---
 id: trace-sdk
 title: Emit bounded nested spans over OTLP HTTP JSON from COBOL
-status: approved
+status: implemented
 owner: "@iladin"
 approved_by: "@iladin"
 interfaces: [COBOTEL, cobotel-example]
