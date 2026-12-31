@@ -1,0 +1,135 @@
+{
+  "schema": "agent-run/1",
+  "agent": {
+    "name": "Codex",
+    "model": "GPT-6",
+    "role": "architect"
+  },
+  "task": {
+    "summary": "Propose cobotel trace path and Pages",
+    "spec": "specs/proposed/trace-sdk"
+  },
+  "started_from": "8d64978ee94c857368185f96d351198dec15f3df",
+  "head_at_report": "543e73a6bbc344f5051f1d06f5fae891cd456186",
+  "files_modified": [
+    ".devcontainer/devcontainer.json",
+    ".github/workflows/release.yml",
+    "CHANGELOG.md",
+    "README.md",
+    "project.yaml",
+    "scripts/validate.sh",
+    "specs/proposed/interactive-pages/DESIGN.md",
+    "specs/proposed/interactive-pages/IMPLEMENTATION.md",
+    "specs/proposed/interactive-pages/SPEC.md",
+    "specs/proposed/interactive-pages/TEST-CASES.md",
+    "specs/proposed/trace-sdk/DESIGN.md",
+    "specs/proposed/trace-sdk/IMPLEMENTATION.md",
+    "specs/proposed/trace-sdk/SPEC.md",
+    "specs/proposed/trace-sdk/TEST-CASES.md",
+    "tools/tests/test_validate.py"
+  ],
+  "commands": [],
+  "commands_source": "none",
+  "checks": {
+    "validate": {
+      "steps": [
+        {
+          "step": "format-check",
+          "ok": true,
+          "seconds": 0
+        },
+        {
+          "step": "lint",
+          "ok": true,
+          "seconds": 1
+        },
+        {
+          "step": "check-architecture",
+          "ok": true,
+          "seconds": 0
+        },
+        {
+          "step": "check-specs",
+          "ok": true,
+          "seconds": 0
+        },
+        {
+          "step": "check-standard",
+          "ok": true,
+          "seconds": 0
+        },
+        {
+          "step": "check-tools",
+          "ok": true,
+          "seconds": 1
+        },
+        {
+          "step": "build",
+          "ok": true,
+          "seconds": 0
+        },
+        {
+          "step": "test",
+          "ok": true,
+          "seconds": 0
+        },
+        {
+          "step": "mutation",
+          "ok": true,
+          "seconds": 28
+        },
+        {
+          "step": "eval-selfcheck",
+          "ok": true,
+          "seconds": 76
+        }
+      ],
+      "ok": true
+    },
+    "tests": {
+      "suites": [
+        {
+          "suite": "unit",
+          "passed": 13,
+          "failed": 0,
+          "seconds": 1
+        },
+        {
+          "suite": "property",
+          "passed": 1,
+          "failed": 0,
+          "seconds": 0
+        },
+        {
+          "suite": "golden",
+          "passed": 2,
+          "failed": 0,
+          "seconds": 0
+        }
+      ]
+    },
+    "mutation": {
+      "score": 0.9891,
+      "min_score": 0.95,
+      "counts": {
+        "killed": 91,
+        "survived": 1,
+        "stillborn": 9,
+        "equivalent": 2
+      }
+    }
+  },
+  "permissions": [],
+  "approvals": [
+    {
+      "by": "requester",
+      "for": "template rename and validation regression fix only, in conversation"
+    }
+  ],
+  "limitations": [
+    "Product and site proposals await owner approval",
+    "CARS results exercise the inherited Luhn example",
+    "maintainer label required"
+  ],
+  "written_at": "2026-12-31T01:19:55Z"
+}
