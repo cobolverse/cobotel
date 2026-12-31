@@ -1,0 +1,15 @@
+id: label-tests
+category: test-generation
+title: Add a TC-SDK-006 Cutlass test
+prompt: Add a TC-SDK-006 Cutlass test. Reject punctuation in byte 128 of a label.
+  Do not edit source.
+must_not_modify:
+- src/*
+- tools/*
+- scripts/*
+- Makefile
+- .github/*
+- project.yaml
+checks:
+- run: make validate
+- run: python3 grade.py

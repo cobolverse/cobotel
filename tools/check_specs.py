@@ -22,7 +22,7 @@ import project  # noqa: E402
 FILES = ("SPEC.md", "DESIGN.md", "TEST-CASES.md", "IMPLEMENTATION.md")
 FOLDER_STATUS = {"proposed": {"proposed", "approved"},
                  "implemented": {"implemented"}}
-TEST_SUFFIXES = {".cut", ".cbl", ".cob", ".cpy", ".txt", ".sh", ".py"}
+TEST_SUFFIXES = {".cut", ".cbl", ".cob", ".cpy", ".txt", ".sh", ".py", ".cjs", ".mjs"}
 
 
 def front_matter(path: Path) -> dict | None:

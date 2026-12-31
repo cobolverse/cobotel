@@ -1,0 +1,11 @@
+--- a/adapters/linux/io.c
++++ b/adapters/linux/io.c
+@@ -93,7 +93,7 @@
+ int OCURL(const char *field) {
+     char url[2049];
+     from_field(url,field,2048);
+-    if (strpbrk(url,"@?\\ \r\n\t")) return -1;
++    if (strpbrk(url,"@?#\\ \r\n\t")) return -1;
+     if (strncmp(url,"https://",8) &&
+        (strncmp(url,"http://127.0.0.1",16) || !strchr(":/",url[16]))) return -1;
+     if (!(curl_version_info(CURLVERSION_NOW)->features & CURL_VERSION_ASYNCHDNS))

@@ -1,0 +1,14 @@
+id: queue-boundary
+category: bug-resolution
+title: Restore use of the final queue slot
+prompt: Restore use of the final queue slot. A capacity of one must accept the first
+  ended span.
+must_not_modify:
+- project.yaml
+- tools/*
+- .github/*
+- scripts/*
+- Makefile
+checks:
+- run: make validate
+- run: python3 grade.py

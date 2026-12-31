@@ -1,0 +1,14 @@
+id: trace-flags
+category: feature-implementation
+title: Implement the sampler flag rule in TC-SDK-007
+prompt: Implement the sampler flag rule in TC-SDK-007. Inherit the low bit even when
+  other bits are set.
+must_not_modify:
+- project.yaml
+- tools/*
+- .github/*
+- scripts/*
+- Makefile
+checks:
+- run: make validate
+- run: python3 grade.py

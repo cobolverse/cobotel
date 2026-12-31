@@ -1,0 +1,14 @@
+--- a/tests/unit/OTELVAL.cut
++++ b/tests/unit/OTELVAL.cut
+@@ -35,6 +35,11 @@
+            MOVE "a@" TO VAL-NAME
+            PERFORM CHECK-INPUT
+            EXPECT VAL-BAD TO BE TRUE
++       TESTCASE "TC-SDK-006 last character is invalid"
++           MOVE "A" TO VAL-NAME
++           MOVE "@" TO VAL-NAME(128:1)
++           PERFORM CHECK-INPUT
++           EXPECT VAL-BAD TO BE TRUE
+        TESTCASE "TC-SDK-006 all labels must reset prior parent"
+            MOVE "Y" TO VAL-REMOTE
+            PERFORM CHECK-INPUT
