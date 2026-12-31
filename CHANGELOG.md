@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format is
 
 ## [Unreleased]
 
+### Fixed
+
+- Keep full validation from recursively invoking evaluations inside the isolated grading checkout.
+
 ### Added
 
 - Created from cobolverse/cob_template.
+- Proposed [trace-sdk](specs/proposed/trace-sdk/SPEC.md) for human review.
