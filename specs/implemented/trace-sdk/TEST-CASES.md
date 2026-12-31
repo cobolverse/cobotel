@@ -1,6 +1,6 @@
 # Trace SDK acceptance cases
 
-Every case below is proposed. The implementation must link the case ID in its test.
+Tests name their case IDs. See IMPLEMENTATION.md for the extent of verification.
 
 | ID | Stimulus | Observable result |
 |---|---|---|

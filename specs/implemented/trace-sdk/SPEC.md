@@ -9,7 +9,7 @@ interfaces: [COBOTEL, cobotel-example]
 
 # A trace from a COBOL job
 
-A batch program needs to produce correlated spans even when its caller and its trace backend use other languages. One caller-owned record holds one independent session. Missing configuration must leave existing jobs silent. This is a proposal for GnuCOBOL 3.2 on Linux, with a portable core and explicit I/O. The [design](DESIGN.md) defines the layout.
+A batch program needs to produce correlated spans even when its caller and its trace backend use other languages. One caller-owned record holds one independent session. Missing configuration must leave existing jobs silent. This contract targets GnuCOBOL 3.2 on Linux, with a portable core and explicit I/O. The [design](DESIGN.md) defines the layout.
 
 ## Session protocol
 

@@ -13,6 +13,8 @@ All notable changes to this project are documented here. The format is
 ### Added
 
 - Created from cobolverse/cob_template.
-- Proposed [trace-sdk](specs/proposed/trace-sdk/SPEC.md) for human review.
+- Added [COBOTEL](specs/implemented/trace-sdk/SPEC.md), Linux bindings, OTLP exporter and [interactive replay](specs/implemented/interactive-pages/SPEC.md).
 
-- Proposed a static [interactive site](specs/proposed/interactive-pages/SPEC.md) for review.
+### Removed
+
+- The template-only LUHNCHK and cardchk interfaces retire at the planned 1.0.0 major boundary with owner approval.

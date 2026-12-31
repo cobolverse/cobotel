@@ -1,6 +1,6 @@
 # Acceptance for The Telemetry Machine
 
-All checks below are proposed. No reference images or runtime results have been produced.
+See IMPLEMENTATION.md for automated coverage, browser emulation and outstanding manual checks.
 
 | ID | Action | Expected |
 |---|---|---|

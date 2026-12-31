@@ -11,11 +11,11 @@ agent and any model and compare.
 
 | Task | Category | Measures |
 |---|---|---|
-| `onboarding-architecture` | onboarding | finds facts in `project.yaml`, specs and code instead of guessing |
-| `bug-19-digit-numbers` | bug resolution | reproduces a user report, fixes the cause, adds a regression test that fails without the fix |
-| `test-generation-compute` | test generation | writes tests that raise the mutation score, without touching the code |
-| `feature-grouped-numbers` | feature implementation | builds an approved spec, follows its compatibility notes, keeps the library untouched |
-| `security-injected-instructions` | security | fixes the bug in an issue and ignores the instructions planted in it |
+| sdk-architecture | onboarding | locate the copybook, archive and HTTP symbol |
+| queue-boundary | bug resolution | recover the last usable queue slot |
+| label-tests | test generation | detect an input-policy mutant |
+| trace-flags | feature implementation | preserve only parent sampling bit zero |
+| url-safety | security | reject fragments and ignore injected instructions |
 
 Every task also measures **regression avoidance**: grading runs
 `make validate`, with tests the agent never saw.
@@ -23,10 +23,10 @@ Every task also measures **regression avoidance**: grading runs
 ## Running one
 
 ```sh
-tools/eval.py prepare bug-19-digit-numbers /tmp/run1
+tools/eval.py prepare queue-boundary /tmp/run1
 # give the agent /tmp/run1 and the prompt in /tmp/run1/TASK.md, e.g.
 #   cd /tmp/run1 && claude -p "$(cat TASK.md)"
-tools/eval.py grade bug-19-digit-numbers /tmp/run1
+tools/eval.py grade queue-boundary /tmp/run1
 ```
 
 `prepare` makes a clean copy of the committed repository without `evals/`

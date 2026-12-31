@@ -1,72 +1,17 @@
 # Testing
 
-Four kinds of tests, plus a check that the tests are any good.
+Run make validate for formatting, compiler lint, architecture, spec coverage, repository standards, checker tests, build, unit, property, golden and Pages verification. FULL=1 also runs mutation and five independent evaluation scenarios.
 
-| Kind | Where | Runs with | Proves |
-|---|---|---|---|
-| Unit | `tests/unit/*.cut` | `make unit` (cutlass) | each paragraph does what its spec case says |
-| Property | `tests/property/` | `make property` | invariants hold over thousands of random inputs |
-| Golden | `tests/golden/` | `make golden` | the program's exact output and exit status |
-| Mutation | `src/lib/` | `make mutation` | the tests above fail when the code is wrong |
+* make unit runs Cutlass against the pure OTELVAL subprogram. make coverage needs [cobcov](https://github.com/cobolverse/cobcov) and [cobol2rust](https://github.com/cobolverse/cobol2rust) as sibling checkouts and Rust. Coverage and mutation scores apply to src/lib only.
+* PROP_SEED=2019 PROP_CASES=5000 make property drives two records through a seeded reference model. Each command checks status, counters, restored parents and sampling.
+* make golden runs tests/golden/sessions.py. The host uses a real linked archive. A second binary wraps selected platform symbols to return controlled failures. The receiver binds an ephemeral loopback port.
+* make site-check recompiles both variants of every downloadable program and compares native counters with cobgl over 242,400 transitions. For the Chrome suite install playwright-core in a separate tool directory, set NODE_PATH to its node_modules and run node tests/browser/site.cjs from the repository after make build.
+* [Package verification](DEVELOPMENT.md) uses an empty cobpkg home. For backend verification, start an isolated Jaeger instance with OTLP HTTP on 127.0.0.1:4318 and query on 127.0.0.1:16686. Build sdkdrive and compile the Java parent, then run the Python client in an environment containing opentelemetry-sdk.
 
-`make test` runs the first three; CI also runs mutation and coverage.
+~~~sh
+make build/sdkdrive
+javac -d build tests/integration/Parent.java
+python3 tests/integration/backend.py
+~~~
 
-## Unit tests (cutlass)
-
-[cutlass](https://github.com/cobolverse/cutlass) merges a `.cut` suite into
-the program under test, so a test can `MOVE` into its data and `PERFORM` its
-paragraphs directly:
-
-```cobol
-       TESTCASE "TC-LUHN-005 compute the check digit"
-           MOVE "COMPUTE" TO LUHN-OP
-           MOVE "7992739871" TO LUHN-NUMBER
-           PERFORM DISPATCH-OP
-           EXPECT LUHN-CHECK-DIGIT TO BE 3
-```
-
-Test titles start with the spec case ID. Tests build with `cobc -debug`, so an
-out-of-range reference modification stops the test instead of reading a
-neighbour's bytes. Results: `build/test-results/unit.xml` (JUnit).
-
-## Property tests
-
-`tests/property/LUHNPROP.cbl` generates random payloads with a seeded LCG and
-checks four properties (spec cases `TC-LUHN-P1` to `P4`). 5,000 cases by
-default; a failure prints `PROP_SEED`, and
-`PROP_SEED=1234 PROP_CASES=1 make property` replays it.
-
-## Golden tests
-
-`NAME.in` goes to `build/cardchk` on stdin, in an empty directory; stdout must
-equal `NAME.out` byte for byte and the exit status `NAME.rc`.
-`tests/golden/cases.txt` lists which spec cases each proves.
-
-## Mutation testing
-
-`tools/mutate.py` makes one small change at a time to `src/lib/` (swap `<`
-for `<=`, `ADD` for `SUBTRACT`, `AND` for `OR`, a literal off by one, delete
-a statement), runs `make test-fast` on a scratch copy, and counts which
-mutants the tests kill. The score must stay at or above
-`quality.mutation.min_score` in `project.yaml`.
-
-A survivor is a behaviour no test checks. Kill it with a test, or, if no
-input could tell the mutant from the original, list it in
-`tests/mutation/equivalent.txt` with the reason.
-
-## Spec traceability
-
-`make check-specs` fails if a case in an implemented spec has no test that
-names it, or a test names a case no spec defines.
-
-## Coverage
-
-`make coverage` (cobcov) reports line, branch and paragraph coverage and fails
-under `quality.coverage.min_lines`. Coverage is a floor, not the goal:
-mutation testing is the stronger check.
-
-## Rules
-
-- Every bug fix comes with a test that failed before the fix.
-- Never delete, skip or weaken a test to get green.
-- Assert exact values.
+The backend test sends only its synthetic traces. Never run it against a production collector.
