@@ -35,3 +35,19 @@
            MOVE "a@" TO VAL-NAME
            PERFORM CHECK-INPUT
            EXPECT VAL-BAD TO BE TRUE
+       TESTCASE "TC-SDK-006 last character is invalid"
+           MOVE "A" TO VAL-NAME
+           MOVE "@" TO VAL-NAME(128:1)
+           PERFORM CHECK-INPUT
+           EXPECT VAL-BAD TO BE TRUE
+       TESTCASE "TC-SDK-006 all labels must reset prior parent"
+           MOVE "Y" TO VAL-REMOTE
+           PERFORM CHECK-INPUT
+           EXPECT VAL-REMOTE TO BE "N"
+       TESTCASE "TC-SDK-007 accept boundary hex digits"
+           MOVE "X" TO VAL-NAME
+           MOVE "00-99999999999999999999999999999999-0123456789abcdef-09"
+             TO VAL-INBOUND
+           PERFORM CHECK-INPUT
+           EXPECT VAL-REMOTE TO BE "Y"
+           EXPECT VAL-SAMPLE TO BE "1"

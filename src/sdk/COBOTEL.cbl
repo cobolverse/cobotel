@@ -13,6 +13,11 @@
        01 J PIC 9(5).
        01 P PIC 9(6).
        01 GAP-COUNT PIC 999.
+       01 SEEN-COUNT PIC 9.
+       01 SEEN-TEXT PIC 9.
+       01 SYM PIC X.
+       01 ACK-FIELDS PIC 9.
+       01 FIELD-OK PIC 9.
        01 ELAPSED PIC S9(20).
        01 DEADLINE PIC 9(21).
        01 MS-LEFT PIC S9(18).
@@ -47,6 +52,11 @@
           02 CLOSED-SPAN PIC X(232) OCCURS 128.
        PROCEDURE DIVISION USING OTEL-REC.
        RUN-COMMAND.
+           IF LENGTH OF SESSION-AREA > LENGTH OF OTEL-PRIVATE
+               SET OTEL-SYSTEM-ERROR TO TRUE
+               MOVE 0 TO RETURN-CODE
+               GOBACK
+           END-IF
            SET ADDRESS OF SESSION-AREA TO ADDRESS OF OTEL-PRIVATE
            SET OTEL-OK TO TRUE
            MOVE SPACES TO OTEL-TRACEPARENT
@@ -424,8 +434,141 @@
            COMPUTE MS-LEFT = (DEADLINE - FUNCTION NUMVAL(IO-CLOCK)
              + 999999) / 1000000
            IF NOT IO-OK MOVE 0 TO MS-LEFT END-IF.
+      *> Parse the two-field response grammar with a bounded cursor.
+      *> Do not display or retain diagnostic text from the server.
        READ-ACK.
-           IF IO-USED > 0 AND FUNCTION TRIM(IO-REPLY(1:IO-USED))
-               = "{}"
+           MOVE ZERO TO GAP-COUNT ACK-FIELDS SEEN-COUNT SEEN-TEXT
+           MOVE 1 TO P
+           PERFORM NEXT-SYMBOL
+           IF SYM NOT = "{" EXIT PARAGRAPH END-IF
+           PERFORM ADVANCE
+           IF SYM NOT = "}"
+               IF P + 15 > IO-USED EXIT PARAGRAPH END-IF
+               IF IO-REPLY(P:16) NOT = '"partialSuccess"'
+                   EXIT PARAGRAPH
+               END-IF
+               ADD 16 TO P
+               PERFORM NEXT-SYMBOL
+               IF SYM NOT = ":" EXIT PARAGRAPH END-IF
+               PERFORM ADVANCE
+               IF SYM NOT = "{" EXIT PARAGRAPH END-IF
+               PERFORM ADVANCE
+               IF SYM NOT = "}"
+                   PERFORM UNTIL ACK-FIELDS = 2
+                       MOVE 0 TO FIELD-OK
+                       PERFORM PARTIAL-FIELD
+                       IF FIELD-OK = 0 EXIT PARAGRAPH END-IF
+                       ADD 1 TO ACK-FIELDS
+                       IF SYM = "}" EXIT PERFORM END-IF
+                       IF SYM NOT = "," OR ACK-FIELDS = 2
+                           EXIT PARAGRAPH
+                       END-IF
+                       PERFORM ADVANCE
+                   END-PERFORM
+               END-IF
+               IF SYM NOT = "}" EXIT PARAGRAPH END-IF
+               PERFORM ADVANCE
+           END-IF
+           IF SYM NOT = "}" EXIT PARAGRAPH END-IF
+           PERFORM ADVANCE
+           IF P <= IO-USED EXIT PARAGRAPH END-IF
+           IF ACK-FIELDS > 0
+               SET OTEL-PARTIAL TO TRUE
+           ELSE
                SET OTEL-OK TO TRUE
            END-IF.
+       ADVANCE.
+           ADD 1 TO P
+           PERFORM NEXT-SYMBOL.
+       NEXT-SYMBOL.
+           MOVE LOW-VALUE TO SYM
+           PERFORM UNTIL P > IO-USED
+               MOVE IO-REPLY(P:1) TO SYM
+               IF SYM NOT = " " AND X"09" AND X"0A" AND X"0D"
+                   EXIT PERFORM
+               END-IF
+               ADD 1 TO P
+           END-PERFORM.
+       PARTIAL-FIELD.
+           IF P + 13 > IO-USED EXIT PARAGRAPH END-IF
+           EVALUATE TRUE
+             WHEN IO-REPLY(P:14) = '"errorMessage"'
+               IF SEEN-TEXT = 1 EXIT PARAGRAPH END-IF
+               MOVE 1 TO SEEN-TEXT
+               ADD 14 TO P
+               PERFORM NEXT-SYMBOL
+               IF SYM NOT = ":" EXIT PARAGRAPH END-IF
+               PERFORM ADVANCE
+               IF SYM NOT = '"' EXIT PARAGRAPH END-IF
+               PERFORM READ-MESSAGE
+             WHEN OTHER
+               IF P + 14 > IO-USED EXIT PARAGRAPH END-IF
+               IF IO-REPLY(P:15) NOT = '"rejectedSpans"'
+                  OR SEEN-COUNT = 1
+                   EXIT PARAGRAPH
+               END-IF
+               MOVE 1 TO SEEN-COUNT
+               ADD 15 TO P
+               PERFORM NEXT-SYMBOL
+               IF SYM NOT = ":" EXIT PARAGRAPH END-IF
+               PERFORM ADVANCE
+               PERFORM READ-COUNT
+           END-EVALUATE.
+       READ-COUNT.
+           MOVE P TO J
+           IF SYM = '"' ADD 1 TO P END-IF
+           IF P > IO-USED EXIT PARAGRAPH END-IF
+           IF IO-REPLY(P:1) NOT NUMERIC EXIT PARAGRAPH END-IF
+           IF IO-REPLY(P:1) = "0"
+               ADD 1 TO P
+           ELSE
+               PERFORM UNTIL P > IO-USED
+                   IF IO-REPLY(P:1) NOT NUMERIC EXIT PERFORM
+                   END-IF
+                   COMPUTE GAP-COUNT =
+                     GAP-COUNT * 10 + FUNCTION NUMVAL(IO-REPLY(P:1))
+                     ON SIZE ERROR EXIT PARAGRAPH
+                   END-COMPUTE
+                   IF GAP-COUNT > QUEUE-SIZE EXIT PARAGRAPH
+                   END-IF
+                   ADD 1 TO P
+               END-PERFORM
+           END-IF
+           IF IO-REPLY(J:1) = '"'
+               IF P > IO-USED EXIT PARAGRAPH END-IF
+               IF IO-REPLY(P:1) NOT = '"' EXIT PARAGRAPH END-IF
+               ADD 1 TO P
+           END-IF
+           PERFORM NEXT-SYMBOL
+           MOVE 1 TO FIELD-OK.
+       READ-MESSAGE.
+           ADD 1 TO P
+           PERFORM UNTIL P > IO-USED
+               MOVE IO-REPLY(P:1) TO SYM
+               EVALUATE TRUE
+                 WHEN SYM = '"'
+                   PERFORM ADVANCE
+                   MOVE 1 TO FIELD-OK EXIT PARAGRAPH
+                 WHEN SYM < " "
+                   EXIT PARAGRAPH
+                 WHEN SYM = "\"
+                   ADD 1 TO P
+                   IF P > IO-USED EXIT PARAGRAPH END-IF
+                   EVALUATE IO-REPLY(P:1)
+                     WHEN '"' WHEN "\" WHEN "/" WHEN "n" WHEN "r"
+                     WHEN "b" WHEN "t" WHEN "f" CONTINUE
+                     WHEN "u"
+                       PERFORM 4 TIMES
+                           ADD 1 TO P
+                           IF P > IO-USED EXIT PARAGRAPH END-IF
+                           EVALUATE IO-REPLY(P:1)
+                             WHEN "0" THRU "9" WHEN "a" THRU "f"
+                             WHEN "A" THRU "F" CONTINUE
+                             WHEN OTHER EXIT PARAGRAPH
+                           END-EVALUATE
+                       END-PERFORM
+                     WHEN OTHER EXIT PARAGRAPH
+                   END-EVALUATE
+               END-EVALUATE
+               ADD 1 TO P
+           END-PERFORM.

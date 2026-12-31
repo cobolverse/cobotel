@@ -17,13 +17,19 @@
            MOVE "N" TO VAL-REMOTE
            MOVE "0" TO VAL-SAMPLE
            MOVE "N" TO V-STATUS
-           MOVE 128 TO K
-           PERFORM UNTIL K = 0
-               IF VAL-NAME(K:1) NOT = SPACE EXIT PERFORM END-IF
-               SUBTRACT 1 FROM K
+           MOVE 0 TO K
+           PERFORM VARYING J FROM 1 BY 1 UNTIL J > 128
+               IF VAL-NAME(J:1) NOT = SPACE MOVE J TO K END-IF
            END-PERFORM
-           IF K = 0 EXIT PARAGRAPH END-IF
-           PERFORM VARYING J FROM 1 BY 1 UNTIL J > K
+           IF K > 0
+               MOVE "Y" TO V-STATUS
+               PERFORM LABEL-CHARS
+               PERFORM CHECK-PARENT
+           END-IF.
+       LABEL-CHARS.
+           MOVE 0 TO J
+           PERFORM UNTIL J >= K
+               ADD 1 TO J
                MOVE VAL-NAME(J:1) TO GLYPH
                EVALUATE TRUE
                  WHEN GLYPH >= "0" AND GLYPH <= "9"
@@ -32,17 +38,21 @@
                  WHEN GLYPH = "." OR "-" OR "_" OR ":" OR "/"
                    CONTINUE
                  WHEN OTHER
-                   EXIT PARAGRAPH
+                   MOVE "N" TO V-STATUS
                END-EVALUATE
-           END-PERFORM
-           MOVE "Y" TO V-STATUS
+           END-PERFORM.
+       CHECK-PARENT.
            IF VAL-INBOUND(1:3) NOT = "00-"
               OR VAL-INBOUND(36:1) NOT = "-"
               OR VAL-INBOUND(53:1) NOT = "-"
-              OR VAL-INBOUND(4:32) = ALL "0"
-              OR VAL-INBOUND(37:16) = ALL "0"
-              EXIT PARAGRAPH
-           END-IF
+              OR VAL-INBOUND(4:32) = "00000000000000000000000000000000"
+              OR VAL-INBOUND(37:16) = "0000000000000000"
+               MOVE "N" TO VAL-REMOTE
+           ELSE
+               MOVE "Y" TO VAL-REMOTE
+               PERFORM HEX-CHARS
+           END-IF.
+       HEX-CHARS.
            PERFORM VARYING J FROM 4 BY 1 UNTIL J > 55
                MOVE VAL-INBOUND(J:1) TO GLYPH
                EVALUATE TRUE
@@ -51,10 +61,9 @@
                  WHEN GLYPH >= "a" AND GLYPH <= "f"
                    CONTINUE
                  WHEN OTHER
-                   EXIT PARAGRAPH
+                   MOVE "N" TO VAL-REMOTE
                END-EVALUATE
            END-PERFORM
-           MOVE "Y" TO VAL-REMOTE
            IF GLYPH = "1" OR "3" OR "5" OR "7" OR "9"
               OR "b" OR "d" OR "f"
                MOVE "1" TO VAL-SAMPLE

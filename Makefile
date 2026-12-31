@@ -121,3 +121,8 @@ update-cutlass: ## re-vendor cutlass at its newest commit
 
 clean: ## remove build output
 	rm -rf build
+
+build/faultdrive: tests/integration/SDKDRIVE.cbl tests/integration/faults.c $(SDK)
+	$(CC) -Wall -Wextra -Werror -c -o build/faults.o tests/integration/faults.c
+	$(COBC) -x $(FLAGS) -Q '-Wl,--wrap=OCRANDOM,--wrap=OCTIME,--wrap=OCWRITE' \
+	  -o $@ $< build/faults.o $(SDK) -lcurl
