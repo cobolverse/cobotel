@@ -33,7 +33,7 @@ class RepoCopy(unittest.TestCase):
 
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="cob-template-test-"))
-        for item in ("adapters", "src", "tests", "schemas", "docs", "project.yaml"):
+        for item in ("site", "adapters", "src", "tests", "schemas", "docs", "project.yaml"):
             src = ROOT / item
             if src.is_dir():
                 shutil.copytree(src, self.tmp / item)

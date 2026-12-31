@@ -6,7 +6,7 @@ COBC     ?= cobc
 COBFLAGS ?= -Wall -Werror
 PYTHON   ?= python3
 # GnuCOBOL's default C flags repeat -D_FORTIFY_SOURCE and gcc warns about it.
-export COB_CFLAGS ?= -pipe
+export COB_CFLAGS ?= -pipe -std=gnu17
 
 BIN := build/cobotel-example
 SDK := build/libcobotel.a
@@ -126,3 +126,13 @@ build/faultdrive: tests/integration/SDKDRIVE.cbl tests/integration/faults.c $(SD
 	$(CC) -Wall -Wextra -Werror -c -o build/faults.o tests/integration/faults.c
 	$(COBC) -x $(FLAGS) -Q '-Wl,--wrap=OCRANDOM,--wrap=OCTIME,--wrap=OCWRITE' \
 	  -o $@ $< build/faults.o $(SDK) -lcurl
+
+.PHONY: site site-check
+site: ## produce build/pages from the release allowlist
+	$(PYTHON) tests/browser/check.py
+
+site-check: build ## verify releases and compare cobgl with GnuCOBOL
+	$(PYTHON) tests/browser/check.py --verify
+	$(COBC) -x $(FLAGS) -o build/decisions tests/browser/DECISIONS.cbl site/MACHINE.cob
+	build/decisions > build/decisions.txt
+	node tests/browser/compare.mjs

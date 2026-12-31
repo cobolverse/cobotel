@@ -94,6 +94,14 @@ def analyse(root: Path, data: dict):
         comp = owner[rel]
         for line, name in src.copies():
             target = copybooks.get(name)
+            # cob3d creates these books at shader compile time. This list
+            # applies to the vendored engine alone (pinned by site-check).
+            if rel.startswith("site/engine/cobol/") and name in {
+                "WAY", "SHRINK", "FROM", "SHAPES", "CAST", "PLATES",
+                "GLOWTABLE", "FILMED", "LETTERS", "SUNPIC", "PRINTED",
+                "MATERIAL", "MAPS", "RANGE", "MESH", "DECK",
+            }:
+                target = "pages"
             if target is None:
                 errors.append(f"{rel}:{line}: COPY {name}: no copybook"
                               f" {name}.cpy in any component.")

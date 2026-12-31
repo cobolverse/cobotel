@@ -14,7 +14,7 @@ cd "$(dirname "$0")/.." || exit 2
 # Tests build with runtime checks: an out-of-range subscript or reference
 # modification stops the program instead of reading a neighbour's bytes.
 TEST_COBFLAGS=${TEST_COBFLAGS:--debug}
-export COB_CFLAGS=${COB_CFLAGS:--pipe}
+export COB_CFLAGS=${COB_CFLAGS:--pipe -std=gnu17}
 OUT=build/test-results
 mkdir -p "$OUT" build/bin
 suites=("$@")

@@ -30,6 +30,8 @@ toolchain:
 
 # The whole interface. Every command is a make target; CI runs the same ones.
 commands:
+  site: make site
+  site_check: make site-check
   setup: make setup
   build: make build
   test: make test
@@ -74,11 +76,16 @@ architecture:
       kind: main
       description: Two nested spans from an example batch job.
       depends_on: [sdk, copybooks]
+    - name: pages
+      path: site
+      kind: tool
+      description: Static trace replay with reviewed COBOL shaders.
+      depends_on: []
     - name: tests
       path: tests
       kind: test
       description: Unit (cutlass), property and golden tests.
-      depends_on: [lib, app, sdk, platform, native, copybooks]
+      depends_on: [lib, app, sdk, platform, native, copybooks, pages]
 
   constraints:
     - rule: no_dependency
@@ -91,7 +98,7 @@ architecture:
       reason: Copybooks are leaves; a COPY inside a COPY hides layout changes.
     - rule: no_cycles
     - rule: no_go_to
-      in: [lib, app, sdk, platform]
+      in: [lib, app, sdk, platform, pages]
       reason: Structured code only, so paragraphs can be tested alone.
 
   entry_points:
@@ -102,6 +109,10 @@ architecture:
 # Public interfaces. Changing a stable one is a breaking change: it needs a
 # spec in specs/proposed/, the owners' approval and a major version bump.
 interfaces:
+  - name: pages
+    kind: api
+    spec: specs/implemented/interactive-pages/SPEC.md
+    stability: experimental
   - name: COBOTEL
     kind: call
     record: src/copy/OTELREC.cpy
@@ -151,6 +162,8 @@ protected_paths:
 
 # Never edit by hand; regenerate with the named command.
 generated:
+  - path: build/pages
+    command: make site
   - path: docs/architecture.mmd
     command: make docs
   - path: build/

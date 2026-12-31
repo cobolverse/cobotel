@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "project": "cobotel",
+  "producer": "e7895b751b99b1f21bb758a1572882bdb6631e7b",
+  "synthetic": true,
+  "assets": [
+    {
+      "path": "sessions.json",
+      "bytes": 11030,
+      "sha256": "07016d2075167a73a915ed3cf0c97e3ea5685ac28783e8138f470cc3828d390b"
+    },
+    {
+      "path": "job-0-0.cbl.txt",
+      "bytes": 1419,
+      "sha256": "b595ee1f9871cf66230a18563fda06e6eaad0df3e69b15fc043b6784539d3136"
+    },
+    {
+      "path": "job-0-1.cbl.txt",
+      "bytes": 1419,
+      "sha256": "edb99228a618005748791b05a2003c41da107c32b290e99a7a5dc949dfbac84b"
+    },
+    {
+      "path": "job-1-0.cbl.txt",
+      "bytes": 1926,
+      "sha256": "35046ab9df75693bd2723f03c03ae1de7609f7eef18ae8f4d6d737cbe1b8a4a4"
+    },
+    {
+      "path": "job-1-1.cbl.txt",
+      "bytes": 1926,
+      "sha256": "fd6e9eef3c0c35b93d5350ab43149fccfb9112610c5933219537c4e54b51a3fd"
+    },
+    {
+      "path": "job-2-0.cbl.txt",
+      "bytes": 2433,
+      "sha256": "b238808dc8972995b62df90d4631e4ae4eddf8c1f24ca857e752dfd1d630e503"
+    },
+    {
+      "path": "job-2-1.cbl.txt",
+      "bytes": 2433,
+      "sha256": "b3a27319b44b4280989ba080642310235f37ac2f2b5e50c2cd7c5e9bd05bb270"
+    }
+  ]
+}

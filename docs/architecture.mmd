@@ -7,6 +7,7 @@ graph TD
     platform["platform<br/><small>src/platform</small>"]
     sdk["sdk<br/><small>src/sdk</small>"]
     app["app<br/><small>src/app</small>"]
+    pages["pages<br/><small>site</small>"]
     tests["tests<br/><small>tests</small>"]
     lib --> copybooks
     platform --> copybooks
@@ -22,4 +23,5 @@ graph TD
     tests --> platform
     tests --> native
     tests --> copybooks
+    tests --> pages
     lib -. forbidden .-x app

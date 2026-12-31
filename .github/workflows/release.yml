@@ -23,7 +23,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Toolchain
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq gnucobol3 libcurl4-openssl-dev python3-yaml python3-jsonschema shellcheck
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq gnucobol3 nodejs libcurl4-openssl-dev python3-yaml python3-jsonschema shellcheck
       - name: The release passes the same gate as a PR
         run: make validate
       - name: CHANGELOG has this version

@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.." || exit 2
 mkdir -p build
 
 steps=(format-check lint check-architecture check-specs check-standard
-       check-tools build test)
+       check-tools build test site-check)
 if [ "${FULL:-0}" = 1 ]; then steps+=(mutation eval-selfcheck); fi
 
 # FULL describes this invocation. Eval workers run their own normal

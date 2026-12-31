@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cobotel · The Telemetry Machine</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav><a href="#demo" class="brand"><i aria-hidden="true">◉◉</i> cobotel</a><a href="#install">Install</a><a href="#api">API</a><a href="#architecture">Architecture</a><a href="#examples">Examples</a><a href="#benchmarks">Benchmarks</a><a href="https://github.com/cobolverse/cobotel">GitHub ↗</a></nav>
+<main>
+<section id="demo">
+<header><div><div class="kicker">COBOLVERSE &nbsp; / &nbsp; TRACE SDK &nbsp; 01</div>
+<h1>The Telemetry Machine</h1></div>
+<p>Follow one COBOL batch through its stack, queue and OTLP export. Each operation replays a real SDK call.</p></header>
+<aside id="error" hidden role="alert"><span></span> <button id="retry">Retry</button> <a href="#install">Read setup instructions</a></aside>
+<div id="desk" hidden>
+<div class="console">
+<div class="display">
+<div class="rail"><span id="mode">TEXT</span><span id="decision"></span><span id="stepcount"></span></div>
+<div class="stage"><canvas aria-label="Tape cabinet, processor, queue lamps and selectable packets"></canvas>
+<div id="fallback"><strong>TEXT MODE</strong><p>Follow the stack and packet table below.</p></div></div>
+<div id="lamps"><span>STACK <b id="depth"></b></span><span>FIFO <b id="queue"></b></span><span>OUT <b id="sent"></b></span></div>
+<div class="readout" aria-live="polite"><strong id="op"></strong><code id="active"></code></div>
+</div>
+<div class="panel">
+<div class="kicker">JOB SETTINGS <span id="job"></span></div>
+<fieldset><legend>Child spans</legend>
+<label><input type="radio" name="count" value="0">0</label>
+<label><input type="radio" name="count" value="1">1</label>
+<label><input type="radio" name="count" value="2" checked>2</label></fieldset>
+<label class="fault"><input type="checkbox" id="fault" checked> Error on last span started</label>
+<label for="rate">Sample threshold <output id="pct">100%</output></label>
+<input type="range" id="rate" min="0" max="100" value="100" step="1">
+<p class="note">Teaching model · deterministic cycle of 100 jobs. The SDK uses a parent decision or a fixed on/off setting.</p>
+<div class="actions"><button id="start">Start job</button><button id="pause">Pause</button><button id="step">Step</button><button id="reset">Reset</button></div>
+</div></div>
+<div class="footer"><span>Synthetic fixtures · GnuCOBOL 3.2 · <a id="revision"></a></span><a href="manifest.json">SHA-256 manifest ↗</a></div>
+<div class="inspect"><div><h2>Outlet</h2><div id="packets"></div></div>
+<div><h2>Span inspector</h2><dl id="detail" aria-live="polite"></dl></div></div>
+<details><summary>OTLP request</summary><pre id="json" tabindex="0"></pre><a id="download" download="trace.json" hidden>Download exact export</a></details>
+</div></section>
+<section id="install"><h2>Build on Linux</h2>
+<p>Use GnuCOBOL 3.2, a C compiler and libcurl with asynchronous DNS. The examples use synthetic names only.</p>
+<pre tabindex="0">git clone https://github.com/cobolverse/cobotel
+cd cobotel
+make setup
+make build
+OTEL_TRACES_EXPORTER=console build/cobotel-example</pre></section>
+<section id="api"><h2>One record per session</h2>
+<p>Initialize <code>OTEL-REC</code>, set <code>OTEL-OP</code> and call <code>"COBOTEL" USING OTEL-REC</code> by reference. Check <code>OTEL-STATUS</code> after every call. START takes a static label and an optional lowercase version 00 traceparent. Child spans share their parent’s trace ID and get a fresh span ID. END accepts 0, 1 or 2 for unset, OK or error.</p>
+<a href="https://github.com/cobolverse/cobotel/blob/main/src/copy/OTELREC.cpy">OTELREC copybook ↗</a> ·
+<a href="https://github.com/cobolverse/cobotel/blob/main/specs/implemented/trace-sdk/SPEC.md">Status codes and configuration ↗</a></section>
+<section id="architecture"><h2>Stack → FIFO → OTLP</h2>
+<p>The caller holds up to 32 open spans. END queues sampled spans in completion order, up to 64 by default or 128 with <code>OTEL_BSP_MAX_QUEUE_SIZE</code>. An overflow drops the newest span. FLUSH sends one synchronous JSON batch. STOP discards open spans and flushes. Unconfirmed deliveries count as drops. A retry can duplicate delivery.</p>
+<p>Export defaults to silent. Choose console for stderr, file for a private append sink, or otlp with an explicit verified HTTPS or loopback endpoint. This experimental subset excludes gRPC, logs, metrics and automatic flushing.</p></section>
+<section id="examples"><h2>Replay this job locally</h2>
+<p>The selected program prints the stack, queue and active context to stdout. Its sampled JSON goes to stderr. New runs get new IDs and timestamps.</p>
+<a id="source">Download fixed-format COBOL</a><pre id="compile" tabindex="0"></pre></section>
+<section id="benchmarks"><h2>Benchmarks</h2>
+<p>No controlled overhead measurement is published for this revision. Replay speed is a teaching aid. The recorded timestamps are epoch nanoseconds.</p></section>
+<footer>COBOLverse · <a href="https://github.com/cobolverse/cobinstrument">cobinstrument</a> · <a href="https://github.com/cobolverse/cobcollect">cobcollect</a> · <a href="https://github.com/cobolverse/cobserve">cobserve</a> · <a href="engine/NOTICE.txt">cob3d and cobgl notices</a></footer>
+</main><script type="module" src="app.js"></script>
+</body></html>
