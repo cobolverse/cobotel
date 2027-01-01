@@ -1,0 +1,131 @@
+{
+  "schema": "agent-run/1",
+  "agent": {
+    "name": "Codex",
+    "model": "GPT-6",
+    "role": "developer"
+  },
+  "task": {
+    "summary": "Validate Unicode OTLP responses and preserve configured paths",
+    "spec": "specs/implemented/trace-sdk/SPEC.md"
+  },
+  "started_from": "3be41ca374bfdeff85d13c68c62469bed817aae3",
+  "head_at_report": "db12af36209b8308d74683b4d3dbbbd775030499",
+  "files_modified": [
+    "CHANGELOG.md",
+    "adapters/linux/io.c",
+    "specs/implemented/trace-sdk/IMPLEMENTATION.md",
+    "src/sdk/COBOTEL.cbl",
+    "tests/golden/sessions.py",
+    "tests/integration/faults.c"
+  ],
+  "commands": [],
+  "commands_source": "none",
+  "checks": {
+    "validate": {
+      "steps": [
+        {
+          "step": "format-check",
+          "ok": true,
+          "seconds": 0
+        },
+        {
+          "step": "lint",
+          "ok": true,
+          "seconds": 0
+        },
+        {
+          "step": "check-architecture",
+          "ok": true,
+          "seconds": 0
+        },
+        {
+          "step": "check-specs",
+          "ok": true,
+          "seconds": 0
+        },
+        {
+          "step": "check-standard",
+          "ok": true,
+          "seconds": 0
+        },
+        {
+          "step": "check-tools",
+          "ok": true,
+          "seconds": 1
+        },
+        {
+          "step": "build",
+          "ok": true,
+          "seconds": 0
+        },
+        {
+          "step": "test",
+          "ok": true,
+          "seconds": 1
+        },
+        {
+          "step": "site-check",
+          "ok": true,
+          "seconds": 3
+        },
+        {
+          "step": "mutation",
+          "ok": true,
+          "seconds": 36
+        },
+        {
+          "step": "eval-selfcheck",
+          "ok": true,
+          "seconds": 60
+        }
+      ],
+      "ok": true
+    },
+    "tests": {
+      "suites": [
+        {
+          "suite": "unit",
+          "passed": 9,
+          "failed": 0,
+          "seconds": 0
+        },
+        {
+          "suite": "property",
+          "passed": 1,
+          "failed": 0,
+          "seconds": 0
+        },
+        {
+          "suite": "golden",
+          "passed": 1,
+          "failed": 0,
+          "seconds": 1
+        }
+      ]
+    },
+    "mutation": {
+      "score": 0.9634,
+      "min_score": 0.95,
+      "counts": {
+        "killed": 79,
+        "survived": 3,
+        "stillborn": 10,
+        "equivalent": 0
+      }
+    }
+  },
+  "permissions": [],
+  "approvals": [
+    {
+      "by": "@iladin",
+      "for": "merged trace SDK contract and follow-up improvements"
+    }
+  ],
+  "limitations": [
+    "Mutation and line coverage target the validator only",
+    "acknowledgement and transport were exercised via loopback and runtime bounds checking",
+    "no new TLS or performance results"
+  ],
+  "written_at": "2027-01-01T03:12:39Z"
+}
