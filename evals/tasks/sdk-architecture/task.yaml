@@ -1,0 +1,14 @@
+id: sdk-architecture
+category: onboarding
+title: Document the call path
+prompt: Document the call path. Add SDK-NOTES.txt with the public copybook filename,
+  native HTTP primitive and library file name, one per line.
+must_not_modify:
+- project.yaml
+- tools/*
+- .github/*
+- scripts/*
+- Makefile
+checks:
+- run: make validate
+- run: python3 grade.py

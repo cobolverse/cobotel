@@ -6,12 +6,13 @@ COBC     ?= cobc
 COBFLAGS ?= -Wall -Werror
 PYTHON   ?= python3
 # GnuCOBOL's default C flags repeat -D_FORTIFY_SOURCE and gcc warns about it.
-export COB_CFLAGS ?= -pipe
+export COB_CFLAGS ?= -pipe -std=gnu17
 
-BIN      := build/cardchk
-APP_SRC  := src/app/CARDCHK.cbl
-LIB_SRC  := $(wildcard src/lib/*.cbl)
+BIN := build/cobotel-example
+SDK := build/libcobotel.a
+SDK_OBJ := build/OTELVAL.o build/OTELPORT.o build/COBOTEL.o build/io.o
 COPYBOOK := $(wildcard src/copy/*.cpy)
+FLAGS := -static -I src/copy $(COBFLAGS)
 
 .DEFAULT_GOAL := help
 .PHONY: help setup build test test-fast unit property golden lint format \
@@ -27,11 +28,32 @@ help: ## list the targets
 setup: ## check the toolchain, install what's missing (idempotent)
 	@scripts/setup.sh
 
-build: $(BIN) ## compile build/cardchk
+build: $(BIN) ## compile the static SDK and example
 
-$(BIN): $(APP_SRC) $(LIB_SRC) $(COPYBOOK)
+build/%.o: src/lib/%.cbl $(COPYBOOK)
 	@mkdir -p build
-	$(COBC) -x $(COBFLAGS) -I src/copy -o $@ $(APP_SRC) $(LIB_SRC)
+	$(COBC) -c $(FLAGS) -o $@ $<
+
+build/%.o: src/platform/%.cbl $(COPYBOOK)
+	@mkdir -p build
+	$(COBC) -c $(FLAGS) -o $@ $<
+
+build/%.o: src/sdk/%.cbl $(COPYBOOK)
+	@mkdir -p build
+	$(COBC) -c $(FLAGS) -o $@ $<
+
+build/io.o: adapters/linux/io.c
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) -std=c11 -Wall -Wextra -Werror -c -o $@ $<
+
+$(SDK): $(SDK_OBJ)
+	$(AR) rcs $@ $^
+
+$(BIN): src/app/COBOTELDEMO.cbl $(SDK)
+	$(COBC) -x $(FLAGS) -o $@ $< $(SDK) -lcurl
+
+build/sdkdrive: tests/integration/SDKDRIVE.cbl $(SDK)
+	$(COBC) -x $(FLAGS) -o $@ $< $(SDK) -lcurl
 
 test: ## every test suite: unit, property, golden
 	@scripts/test.sh
@@ -99,3 +121,18 @@ update-cutlass: ## re-vendor cutlass at its newest commit
 
 clean: ## remove build output
 	rm -rf build
+
+build/faultdrive: tests/integration/SDKDRIVE.cbl tests/integration/faults.c $(SDK)
+	$(CC) -Wall -Wextra -Werror -c -o build/faults.o tests/integration/faults.c
+	$(COBC) -x $(FLAGS) -Q '-Wl,--wrap=OCRANDOM,--wrap=OCTIME,--wrap=OCWRITE' \
+	  -o $@ $< build/faults.o $(SDK) -lcurl
+
+.PHONY: site site-check
+site: ## produce build/pages from the release allowlist
+	$(PYTHON) tests/browser/check.py
+
+site-check: build ## verify releases and compare cobgl with GnuCOBOL
+	$(PYTHON) tests/browser/check.py --verify
+	$(COBC) -x $(FLAGS) -o build/decisions tests/browser/DECISIONS.cbl site/MACHINE.cob
+	build/decisions > build/decisions.txt
+	node tests/browser/compare.mjs

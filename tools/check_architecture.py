@@ -22,6 +22,7 @@ import argparse
 import json
 import re
 import sys
+import subprocess
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -73,11 +74,34 @@ def analyse(root: Path, data: dict):
         for pid in src.program_ids():
             programs[pid] = comp
 
+    abi = {"OCENV", "OCRANDOM", "OCTIME", "OCWRITE", "OCURL", "OCPOST", "OCSLEEP"}
+    adapter = root / "adapters/linux/io.c"
+    symbols = set(re.findall(r"^int (\w+)\(", adapter.read_text(), re.M)) if adapter.exists() else set()
+    if abi != symbols:
+        errors.append(f"native source differs from ABI: {sorted(abi ^ symbols)}")
+    archive = root / "build/libcobotel.a"
+    if archive.exists():
+        nm = subprocess.check_output(["nm", "-g", "--defined-only", archive], text=True)
+        linked = set(re.findall(r" T (OC\w+)$", nm, re.M))
+        if abi != linked:
+            errors.append(f"native link differs from ABI: {sorted(abi ^ linked)}")
+    for symbol in abi:
+        if symbol in programs:
+            errors.append(f"native ABI collision: {symbol}")
+        programs[symbol] = "native"
     edges: dict[tuple[str, str], list[str]] = {}
     for rel, src in parsed.items():
         comp = owner[rel]
         for line, name in src.copies():
             target = copybooks.get(name)
+            # cob3d creates these books at shader compile time. This list
+            # applies to the vendored engine alone (pinned by site-check).
+            if rel.startswith("site/engine/cobol/") and name in {
+                "WAY", "SHRINK", "FROM", "SHAPES", "CAST", "PLATES",
+                "GLOWTABLE", "FILMED", "LETTERS", "SUNPIC", "PRINTED",
+                "MATERIAL", "MAPS", "RANGE", "MESH", "DECK",
+            }:
+                target = "pages"
             if target is None:
                 errors.append(f"{rel}:{line}: COPY {name}: no copybook"
                               f" {name}.cpy in any component.")

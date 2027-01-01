@@ -1,0 +1,11 @@
+--- a/src/lib/OTELVAL.cbl
++++ b/src/lib/OTELVAL.cbl
+@@ -64,6 +64,7 @@
+                    MOVE "N" TO VAL-REMOTE
+                END-EVALUATE
+            END-PERFORM
+-           IF GLYPH = "1"
++           IF GLYPH = "1" OR "3" OR "5" OR "7" OR "9"
++              OR "b" OR "d" OR "f"
+                MOVE "1" TO VAL-SAMPLE
+            END-IF.

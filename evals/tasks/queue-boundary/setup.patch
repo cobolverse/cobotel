@@ -1,0 +1,11 @@
+--- a/src/sdk/COBOTEL.cbl
++++ b/src/sdk/COBOTEL.cbl
+@@ -308,7 +308,7 @@
+                SET OTEL-SYSTEM-ERROR TO TRUE PERFORM COUNT-DROP
+                EXIT PARAGRAPH
+            END-IF
+-           IF QUEUE-SIZE >= MAX-SPANS
++           IF QUEUE-SIZE + 1 >= MAX-SPANS
+                SET OTEL-QUEUE-FULL TO TRUE PERFORM COUNT-DROP
+                EXIT PARAGRAPH
+            END-IF

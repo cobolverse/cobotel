@@ -2,9 +2,10 @@
 [extend]
 useDefault = true
 
-[allowlist]
-description = "Luhn test numbers are not secrets"
-paths = [
-  '''tests/golden/.*''',
-  '''evals/tasks/.*''',
-]
+
+[[allowlists]]
+description = "Hexadecimal character class in the Linux token validator"
+condition = "AND"
+paths = ['''^adapters/linux/io\.c$''']
+regexTarget = "line"
+regexes = ['''^\s*if \(strspn\(token,"0123456789abcdef"\)!=64\) goto done;$''']
