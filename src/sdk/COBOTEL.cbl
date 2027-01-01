@@ -18,6 +18,11 @@
        01 SYM PIC X.
        01 ACK-FIELDS PIC 9.
        01 FIELD-OK PIC 9.
+       01 SCALAR-OK PIC 9.
+       01 UNIT-PREFIX PIC XX.
+       01 TAIL-SIZE PIC 9.
+       01 LOW-BYTE PIC X.
+       01 HIGH-BYTE PIC X.
        01 ELAPSED PIC S9(20).
        01 DEADLINE PIC 9(21).
        01 MS-LEFT PIC S9(18).
@@ -301,9 +306,13 @@
            IF SAMPLE-BIT = "0" EXIT PARAGRAPH END-IF
            MOVE "MONO" TO IO-ACTION
            CALL "OTELPORT" USING IO-REC
+           IF NOT IO-OK
+               SET OTEL-SYSTEM-ERROR TO TRUE PERFORM COUNT-DROP
+               EXIT PARAGRAPH
+           END-IF
            COMPUTE ELAPSED = FUNCTION NUMVAL(IO-CLOCK)
              - INTERNAL-TICK
-           IF NOT IO-OK OR ELAPSED < 0 OR
+           IF ELAPSED < 0 OR
              UNIX-START + ELAPSED > 9223372036854775807
                SET OTEL-SYSTEM-ERROR TO TRUE PERFORM COUNT-DROP
                EXIT PARAGRAPH
@@ -338,6 +347,7 @@
                MOVE FILE-NAME-OPT TO IO-PATH
                IF EXPORT-MODE = "otlp"
                    PERFORM SEND-REQUEST
+                   MOVE LOW-VALUES TO IO-REPLY SYM UNIT-PREFIX
                ELSE
                    MOVE X"0A" TO IO-BODY(P:1)
                    MOVE P TO IO-SIZE
@@ -426,9 +436,13 @@
        TIME-LEFT.
            MOVE "MONO" TO IO-ACTION
            CALL "OTELPORT" USING IO-REC
-           COMPUTE MS-LEFT = (DEADLINE - FUNCTION NUMVAL(IO-CLOCK)
-             + 999999) / 1000000
-           IF NOT IO-OK MOVE 0 TO MS-LEFT END-IF.
+           IF IO-OK
+               COMPUTE MS-LEFT =
+                 (DEADLINE - FUNCTION NUMVAL(IO-CLOCK) + 999999)
+                 / 1000000
+           ELSE
+               MOVE ZERO TO MS-LEFT
+           END-IF.
       *> Parse the two-field response grammar with a bounded cursor.
       *> Do not display or retain diagnostic text from the server.
        READ-ACK.
@@ -546,6 +560,9 @@
                    MOVE 1 TO FIELD-OK EXIT PARAGRAPH
                  WHEN SYM < " "
                    EXIT PARAGRAPH
+                 WHEN SYM >= X"80"
+                   PERFORM READ-UTF8
+                   IF SCALAR-OK = 0 EXIT PARAGRAPH END-IF
                  WHEN SYM = "\"
                    ADD 1 TO P
                    IF P > IO-USED EXIT PARAGRAPH END-IF
@@ -553,17 +570,73 @@
                      WHEN '"' WHEN "\" WHEN "/" WHEN "n" WHEN "r"
                      WHEN "b" WHEN "t" WHEN "f" CONTINUE
                      WHEN "u"
-                       PERFORM 4 TIMES
-                           ADD 1 TO P
-                           IF P > IO-USED EXIT PARAGRAPH END-IF
-                           EVALUATE IO-REPLY(P:1)
-                             WHEN "0" THRU "9" WHEN "a" THRU "f"
-                             WHEN "A" THRU "F" CONTINUE
-                             WHEN OTHER EXIT PARAGRAPH
-                           END-EVALUATE
-                       END-PERFORM
+                       PERFORM READ-UNICODE
+                       IF SCALAR-OK = 0 EXIT PARAGRAPH END-IF
                      WHEN OTHER EXIT PARAGRAPH
                    END-EVALUATE
                END-EVALUATE
                ADD 1 TO P
            END-PERFORM.
+      *> P starts on the lead byte. Consume exactly one scalar,
+      *> leaving P on the last byte for READ-MESSAGE to advance.
+       READ-UTF8.
+           MOVE 0 TO SCALAR-OK
+           MOVE X"80" TO LOW-BYTE
+           MOVE X"BF" TO HIGH-BYTE
+           EVALUATE SYM
+             WHEN X"C2" THRU X"DF"
+               MOVE 1 TO TAIL-SIZE
+             WHEN X"E0" THRU X"EF"
+               MOVE 2 TO TAIL-SIZE
+      *> Exclude overlong encodings and surrogate code points.
+               IF SYM = X"E0" MOVE X"A0" TO LOW-BYTE END-IF
+               IF SYM = X"ED" MOVE X"9F" TO HIGH-BYTE END-IF
+             WHEN X"F0" THRU X"F4"
+               MOVE 3 TO TAIL-SIZE
+      *> Only U+10000 through U+10FFFF need four bytes.
+               IF SYM = X"F0" MOVE X"90" TO LOW-BYTE END-IF
+               IF SYM = X"F4" MOVE X"8F" TO HIGH-BYTE END-IF
+             WHEN OTHER EXIT PARAGRAPH
+           END-EVALUATE
+           IF P + TAIL-SIZE > IO-USED EXIT PARAGRAPH END-IF
+           PERFORM TAIL-SIZE TIMES
+               ADD 1 TO P
+               IF IO-REPLY(P:1) < LOW-BYTE OR > HIGH-BYTE
+                   EXIT PARAGRAPH
+               END-IF
+               MOVE X"80" TO LOW-BYTE
+               MOVE X"BF" TO HIGH-BYTE
+           END-PERFORM
+           MOVE 1 TO SCALAR-OK.
+      *> P starts on u. A high surrogate must be immediately
+      *> followed by an escaped low surrogate in the same string.
+       READ-UNICODE.
+           PERFORM READ-CODE-UNIT
+           IF SCALAR-OK = 0 EXIT PARAGRAPH END-IF
+           EVALUATE UNIT-PREFIX
+             WHEN "D8" THRU "DB"
+               MOVE 0 TO SCALAR-OK
+               IF P + 2 > IO-USED EXIT PARAGRAPH END-IF
+               IF IO-REPLY(P + 1:2) NOT = "\u" EXIT PARAGRAPH
+               END-IF
+               ADD 2 TO P
+               PERFORM READ-CODE-UNIT
+               IF UNIT-PREFIX < "DC" OR > "DF"
+                   MOVE 0 TO SCALAR-OK
+               END-IF
+             WHEN "DC" THRU "DF" MOVE 0 TO SCALAR-OK
+           END-EVALUATE.
+       READ-CODE-UNIT.
+           MOVE 0 TO SCALAR-OK
+           IF P + 4 > IO-USED EXIT PARAGRAPH END-IF
+           MOVE FUNCTION UPPER-CASE(IO-REPLY(P + 1:2))
+             TO UNIT-PREFIX
+           PERFORM 4 TIMES
+               ADD 1 TO P
+               EVALUATE IO-REPLY(P:1)
+                 WHEN "0" THRU "9" WHEN "a" THRU "f"
+                 WHEN "A" THRU "F" CONTINUE
+                 WHEN OTHER EXIT PARAGRAPH
+               END-EVALUATE
+           END-PERFORM
+           MOVE 1 TO SCALAR-OK.

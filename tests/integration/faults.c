@@ -17,7 +17,7 @@ int __wrap_OCRANDOM(char *out) {
         memset(out,'0',32);
         return 0;
     }
-    if (is("collision")) {
+    if (is("collision") || (is("recover") && !draws++)) {
         memcpy(out,"00000000000000010000000000000001",32);
         return 0;
     }
@@ -26,6 +26,21 @@ int __wrap_OCRANDOM(char *out) {
 int __wrap_OCTIME(char *mode, char *out) {
     static unsigned reads;
     if (is("clock")) return -1;
+    if (is("rollback")) {
+        static unsigned wall_reads;
+        if (*mode=='R') {
+            memcpy(out,wall_reads++?"1700000000000000011":"1700000001000000011",19);
+        } else {
+            char buf[20];
+            snprintf(buf,sizeof buf,"%019u",1000 + 17*reads++);
+            memcpy(out,buf,19);
+        }
+        return 0;
+    }
+    if (*mode=='M' && is("end-clock") && reads++) {
+        memset(out,'?',19);
+        return -1;
+    }
     if (*mode=='R' && is("max")) {
         memcpy(out,"9223372036854775807",19);
         return 0;

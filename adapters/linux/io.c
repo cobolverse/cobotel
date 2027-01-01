@@ -140,6 +140,8 @@ int OCPOST(const char *address,const char *secret,const char *data,
         headers=list;
     }
 #define OPT(k,v) if (curl_easy_setopt(c,CURLOPT_##k,v)!=CURLE_OK) goto done
+    // Preserve the configured request target, including dot segments.
+    OPT(PATH_AS_IS,1L);
     OPT(URL,url);
     OPT(PROXY,"");
     OPT(NOSIGNAL,1L);
