@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format is
 
 ### Fixed
 
+- Reject malformed Unicode in OTLP acknowledgement messages. Count the complete batch as unconfirmed on an invalid response.
+- Preserve explicit OTLP endpoint paths, including dot segments, on transmission.
+- Ignore failed clock readings before calculating span durations or retry budgets.
+
 - Keep full validation from recursively invoking evaluations inside the isolated grading checkout.
 
 ### Added

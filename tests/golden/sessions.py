@@ -71,7 +71,18 @@ def sessions():
     for mode in ["zero", "fail", "clock"]:
         fault(mode, [0, 6, 3, 0])
     fault("collision", [0, 6], [init, child])
-    for mode in ["max", "reverse"]:
+    # A second draw recovers from one collision with a remote parent.
+    _, out = fault("recover", [0]*4, [init, child, end, stop])
+    span, = spans(out)
+    assert span["parentSpanId"] == parent[36:52] != span["spanId"]
+    # Realtime steps backwards between parent and child starts.
+    # The monotonic clock advances 17 ns on each call regardless.
+    _, out = fault("rollback", [0]*6, [init, start, child, end, end, stop])
+    nested, root = spans(out)
+    assert int(root["startTimeUnixNano"]) > int(nested["startTimeUnixNano"]) > 2**53
+    assert int(root["endTimeUnixNano"]) - int(root["startTimeUnixNano"]) == 51
+    assert int(nested["endTimeUnixNano"]) - int(nested["startTimeUnixNano"]) == 17
+    for mode in ["max", "reverse", "end-clock"]:
         rows, out = fault(mode, [0, 0, 6, 0])
         assert not out and rows[-1][3] == 1
     rows, out = fault("short", [0, 0, 0, 9])
@@ -166,6 +177,10 @@ def transport():
         path, headers, payload = post([ok], OTEL_EXPORTER_OTLP_ENDPOINT=url+suffix)
         assert path == "/path/v1/traces" and len(spans(payload)) == 3
         assert headers["Content-Type"] == "application/json"
+    # A configured signal path must reach the receiver unchanged.
+    exact = "/prefix/../v1/traces"
+    path, _, _ = post([ok], OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=url+exact)
+    assert path == exact, path
     with tempfile.TemporaryDirectory() as td:
         p = Path(td)/"token"
         p.touch(0o600)
@@ -184,6 +199,23 @@ def transport():
     for n in ('"2"', '2'):
         body = '{"partialSuccess":{"rejectedSpans":'+n+',"errorMessage":"a\\n"}}'
         post([(200, body.encode())], 10, 2)
+    # TC-SDK-020 TC-SDK-021. Malformed diagnostic text invalidates the
+    # entire acknowledgement, even if we already read a rejection count.
+    prefix = b'{"partialSuccess":{"rejectedSpans":"1","errorMessage":"'
+    suffix = b'"}}'
+    for message in (b"\xc2\x80\xdf\xbf", b"\xe0\xa0\x80\xed\x9f\xbf",
+                    b"\xee\x80\x80\xef\xbf\xbf", b"\xf0\x90\x80\x80\xf4\x8f\xbf\xbf",
+                    br"\uD7FF\ue000\uD800\udc00\udbFF\uDFFF", br"\\uD800"):
+        post([(200, prefix + message + suffix)], 10, 1)
+    for message in (b"\x80", b"\xc0\xaf", b"\xe0\x9f\xbf", b"\xed\xa0\x80",
+                    b"\xf0\x8f\xbf\xbf", b"\xf4\x90\x80\x80", b"\xf5\x80\x80\x80",
+                    b"\xc2", b"\xe2\x82", b"\xf0\x90\x80", b"\xff", b"\x01",
+                    br"\ud800", br"\udfff", br"\uDC00\uD800", br"\ud800\u0061",
+                    br"\uD800\uDBFF", br"\uD800\uDcg9", br"\uFFF"):
+        post([(200, prefix + message + suffix)], 9, 3)
+    for fragment in (b"\xc2", b"\xe2\x82", b"\xf0\x90\x80", br"\ud800\uDC0"):
+        # Truncated exactly at the receive buffer boundary.
+        post([(200, prefix.ljust(16384-len(fragment)) + fragment)], 9, 3)
     post([(200, b"{}"+b" "*16382)])
     for body in (b"", b"[]", b"{}x", b"{}"+b" "*16383, b'{"partialSuccess":{"rejectedSpans":4}}',
                  b'{"partialSuccess":{"errorMessage":"a","errorMessage":"b"}}',
